@@ -156,9 +156,6 @@ jobs:
       #   header only, so large removals do not crowd out the changed code;
       #   their content is still in the base branch checkout. External diff
       #   and textconv drivers are disabled.
-      # - List public API changes with the base branch's
-      #   scripts/ci/detect_api_changes.py, which only parses the trees with
-      #   ast and never imports or runs code from them.
       # - Save the pull request description and existing comments as files.
       # - Choose the review mode and the diff to focus on. Skip commits that
       #   were already reviewed or change none of the pull request's files
@@ -185,16 +182,6 @@ jobs:
           git -C pr-head diff --no-ext-diff --no-textconv --irreversible-delete "${merge_base}" HEAD > .pr-review/pr.diff
           git -C pr-head diff --no-ext-diff --no-textconv --stat=200 "${merge_base}" HEAD > .pr-review/pr-stat.txt
           echo "Diff: $(tail -n 1 .pr-review/pr-stat.txt), $(wc -l < .pr-review/pr.diff) lines"
-
-          mkdir -p "${RUNNER_TEMP}/merge-base"
-          git -C pr-head archive "${merge_base}" | tar -x -C "${RUNNER_TEMP}/merge-base"
-          if python3 -I scripts/ci/detect_api_changes.py "${RUNNER_TEMP}/merge-base" pr-head > "${RUNNER_TEMP}/api.json"; then
-            jq '.diff' "${RUNNER_TEMP}/api.json" > .pr-review/api-changes.json
-            jq -r '.comment' "${RUNNER_TEMP}/api.json" > .pr-review/api-changes.md
-          else
-            echo "Public API change detection failed; inspect public modules manually." > .pr-review/api-changes.md
-          fi
-          head -n 3 .pr-review/api-changes.md
 
           gh pr view "${PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" \
             --json number,title,body,author,baseRefName,headRefName,labels,comments \
@@ -340,10 +327,6 @@ jobs:
               file appears only as a header; its content is in the working
               directory unless `main` removed it too. Read large diffs in
               chunks.
-            - `.pr-review/api-changes.md` and `.json`: public API symbols the
-              change adds, removes, or modifies, with signatures (at most 20 per
-              category; find any others in the diff, and set `complete` to false
-              if you could not check them).
             - `.pr-review/pr.json`, `reviews.jsonl`, `review-comments.jsonl`:
               the description and existing comments, including from other bots.
 
@@ -354,10 +337,9 @@ jobs:
             documentation matter equally: Newton Calibration is a library, and an
             inconsistent API or wrong documentation is as costly as a bug once
             released. Treat API inconsistencies and wrong, outdated, or clearly
-            missing documentation as at least P1, as well as missing changelog
-            fragments for user-facing changes, tests that do not guard the fix
-            (propose updating them), significant added CI time, and performance
-            regressions.
+            missing documentation as at least P1, as well as tests that do not
+            guard the fix (propose updating them), significant added CI time,
+            and performance regressions.
 
             1. **Correctness.** For every changed behavior, read the full
                changed functions in `pr-head/` and their callers, and compare
@@ -367,23 +349,21 @@ jobs:
                specifics (index math and -1 sentinels, writes past capacity,
                atomics and determinism, host synchronization or allocation in
                per-step or graph-captured code, CPU versus CUDA, dtypes),
-               numerics (NaN, infinity, float32 precision), and for importers,
-               unit scaling and parity between MJCF, USD, and URDF. For
+               and numerics (NaN, infinity, float32 precision). For
                deleted files and code, search `pr-head/` for anything that
                still uses what they defined, and check that documentation,
                examples, and tests no longer depend on it; the removed code
                itself needs no line-by-line reading, unless the pull request
                moves or reimplements it elsewhere: then compare the new code
                with the deleted file in the working directory.
-            2. **Public API.** For each entry in `api-changes.md` and any other
-               user-visible change, find the closest existing Newton Calibration APIs with
-               search commands and compare naming (for example, all solvers call their
-               main iteration count `iterations`), keyword-only optional
-               arguments, enums for closed sets, type hints, and argument
-               order. Flag internals, test hooks, and duplicate options made
-               public; missing exports, `__all__` entries, or
-               `.. experimental::` markers; and released API removed, renamed,
-               or changed without a deprecation.
+            2. **Public API.** For each user-visible change, find the closest
+               existing Newton Calibration APIs with search commands and
+               compare naming, keyword-only optional arguments, enums for
+               closed sets, type hints, and argument order. Flag internals,
+               test hooks, and duplicate options made public; and missing
+               exports or `__all__` entries. After the first release, also
+               flag released API removed, renamed, or changed without a
+               deprecation.
             3. **Documentation.** When behavior, defaults, or public API
                change, search docstrings, `docs/`, and `examples/` for the
                changed names. Flag documentation that is now wrong or outdated,
@@ -391,8 +371,8 @@ jobs:
             4. **Tests and CI cost.** Would each regression test fail without
                the fix? Flag tests that also pass on the base, assert only that
                something runs, or use inputs where the fixed term is zero; new
-               tests or test files that could extend existing ones; solver
-               tests outside `newton/tests/<solver>/`, mock-only tests, CUDA
+               tests or test files that could extend existing ones;
+               mock-only tests, CUDA
                variants of host-only code, and redundant parameter sweeps; and
                added test or benchmark runtime without measurements. Keep CI
                time flat: do not ask for new tests unless a real gap is a P0 or
@@ -404,8 +384,8 @@ jobs:
                suggestion for a single source; and docs that claim more than
                the code or CI actually does. When a change reduces test
                coverage or scope, ask the author to confirm the trade-off.
-               User-facing changes need a changelog fragment that follows
-               `changelog/README.md`; internal or unreleased changes need none.
+               Changelog fragments start with the first release (see
+               `changelog/README.md`); do not ask for one before then.
                Check example conventions, the SPDX year on new files, dead
                code, helpers that duplicate existing ones (cite the existing
                one), stale comments, and unrelated changes.
@@ -431,8 +411,8 @@ jobs:
             problem: `path` relative to `pr-head/` (for example
             `newton_calibration/_src/tuning.py`) and `line` in the head version of that
             file. The line must be an added or context line in the diff; use
-            `start_line` for a range. If no line fits, for example a missing
-            changelog fragment, set `line` to null; it is listed in the summary.
+            `start_line` for a range. If no line fits, for example missing
+            documentation, set `line` to null; it is listed in the summary.
 
             - `title`: one line stating the impact, for example "`foo()` now
               raises for models without joints".
