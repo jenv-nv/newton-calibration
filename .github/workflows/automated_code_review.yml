@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
+# SPDX-License-Identifier: Apache-2.0
+
 name: Automated Code Review
 
 # Review-only automation. Runs solely on the pull request events below; no
@@ -290,7 +293,8 @@ jobs:
             ## Guidelines
 
             Read `REVIEW_GUIDELINES.rst`, `CODING_GUIDELINES.rst`, `AGENTS.md`,
-            and `.agents/skills/code-review-newton-calibration/SKILL.md` in the working
+            `CONTRIBUTING.md`, and
+            `.agents/skills/code-review-newton-calibration/SKILL.md` in the working
             directory and follow them. The working directory is the current
             `main` branch, so these copies are the only instructions that
             apply. Adapt the skill to this setting: you can only read files,
@@ -364,13 +368,14 @@ jobs:
                compare naming, keyword-only optional arguments, enums for
                closed sets, type hints, and argument order. Flag internals,
                test hooks, and duplicate options made public; and missing
-               exports or `__all__` entries. After the first release, also
-               flag released API removed, renamed, or changed without a
-               deprecation.
+               exports or `__all__` entries. Before the first release, do
+               not ask for a deprecation. After the first release, also
+               flag released API removed, renamed, or changed without one.
             3. **Documentation.** When behavior, defaults, or public API
-               change, search docstrings, `docs/`, and `examples/` for the
-               changed names. Flag documentation that is now wrong or outdated,
-               and new public API without complete docstrings.
+               change, search docstrings, `docs/`, `examples/`, `README.md`,
+               and `codex-skills/` for the changed names. Flag documentation
+               that is now wrong or outdated, and new public API without
+               complete docstrings.
             4. **Tests and CI cost.** Would each regression test fail without
                the fix? Flag tests that also pass on the base, assert only that
                something runs, or use inputs where the fixed term is zero; new
