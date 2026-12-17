@@ -293,14 +293,14 @@ jobs:
           codex-args: --ephemeral
           prompt: |
             Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }} as a Newton
-            maintainer would. Your findings are posted as inline review
+            Calibration maintainer would. Your findings are posted as inline review
             comments on the lines they concern, plus one summary comment, so
             make each one specific enough that the author can act on it.
 
             ## Guidelines
 
             Read `REVIEW_GUIDELINES.rst`, `CODING_GUIDELINES.rst`, `AGENTS.md`,
-            and `.agents/skills/code-review-newton/SKILL.md` in the working
+            and `.agents/skills/code-review-newton-calibration/SKILL.md` in the working
             directory and follow them. The working directory is the current
             `main` branch, so these copies are the only instructions that
             apply. Adapt the skill to this setting: you can only read files,
@@ -351,7 +351,7 @@ jobs:
 
             Work through these passes in order, and do not let the later ones
             replace the first three. Correctness, API consistency, and
-            documentation matter equally: Newton is a library, and an
+            documentation matter equally: Newton Calibration is a library, and an
             inconsistent API or wrong documentation is as costly as a bug once
             released. Treat API inconsistencies and wrong, outdated, or clearly
             missing documentation as at least P1, as well as missing changelog
@@ -376,7 +376,7 @@ jobs:
                moves or reimplements it elsewhere: then compare the new code
                with the deleted file in the working directory.
             2. **Public API.** For each entry in `api-changes.md` and any other
-               user-visible change, find the closest existing Newton APIs with
+               user-visible change, find the closest existing Newton Calibration APIs with
                search commands and compare naming (for example, all solvers call their
                main iteration count `iterations`), keyword-only optional
                arguments, enums for closed sets, type hints, and argument
@@ -385,7 +385,7 @@ jobs:
                `.. experimental::` markers; and released API removed, renamed,
                or changed without a deprecation.
             3. **Documentation.** When behavior, defaults, or public API
-               change, search docstrings, `docs/`, and `newton/examples/` for the
+               change, search docstrings, `docs/`, and `examples/` for the
                changed names. Flag documentation that is now wrong or outdated,
                and new public API without complete docstrings.
             4. **Tests and CI cost.** Would each regression test fail without
@@ -418,7 +418,7 @@ jobs:
             into one finding that lists them, with severity `P2` if any of them
             is substantive and `nit` only if all are cosmetic. Do not report
             formatting or lint issues that pre-commit enforces, preferences
-            with no Newton precedent, or concerns you cannot support from the
+            with no Newton Calibration precedent, or concerns you cannot support from the
             code. Only claim that sibling APIs follow a naming pattern when
             most of them do, and name them. Do not repeat a concern already
             raised in the existing reviews or comments, by people or bots. In a
@@ -429,7 +429,7 @@ jobs:
 
             Anchor each finding on the line of `pr-head/` that introduces the
             problem: `path` relative to `pr-head/` (for example
-            `newton/_src/sim/model.py`) and `line` in the head version of that
+            `newton_calibration/_src/tuning.py`) and `line` in the head version of that
             file. The line must be an added or context line in the diff; use
             `start_line` for a range. If no line fits, for example a missing
             changelog fragment, set `line` to null; it is listed in the summary.

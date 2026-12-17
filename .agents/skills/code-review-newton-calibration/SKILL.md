@@ -1,9 +1,9 @@
 ---
-name: code-review-newton
-description: Use when reviewing a Newton pull request, branch, commit range, work-in-progress change, or design proposal for project fit, requirements fidelity, and coding and repository standards.
+name: code-review-newton-calibration
+description: Use when reviewing a Newton Calibration pull request, branch, commit range, work-in-progress change, or design proposal for project fit, requirements fidelity, and coding and repository standards.
 ---
 
-# Review Newton Changes
+# Review Newton Calibration Changes
 
 Read `REVIEW_GUIDELINES.rst` and `CODING_GUIDELINES.rst` in full. Treat the
 former as the explicit definitions of the Fit, Requirements, and Standards
