@@ -5,7 +5,7 @@ description: Use when reviewing a Newton Calibration pull request, branch, commi
 
 <!--
 SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
-SPDX-License-Identifier: CC-BY-4.0
+SPDX-License-Identifier: Apache-2.0
 -->
 
 # Review Newton Calibration Changes
