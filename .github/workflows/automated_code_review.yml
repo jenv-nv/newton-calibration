@@ -256,7 +256,7 @@ jobs:
         name: Prepare trusted reviewer configuration
         if: steps.prepare.outputs.run == 'true'
         env:
-          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+          REVIEW_BASE_URL: ${{ secrets.REVIEW_BASE_URL }}
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/reviewer-home"
@@ -265,7 +265,7 @@ jobs:
           import os
           from urllib.parse import urlsplit, urlunsplit
 
-          url = urlsplit(os.environ["ANTHROPIC_BASE_URL"])
+          url = urlsplit(os.environ["REVIEW_BASE_URL"])
           if url.scheme != "https" or not url.netloc or url.query or url.fragment:
               raise SystemExit("Invalid reviewer connection configuration")
           path = url.path.rstrip("/")
@@ -281,7 +281,7 @@ jobs:
         if: steps.prepare.outputs.run == 'true'
         uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675  # v1.13
         with:
-          openai-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          openai-api-key: ${{ secrets.REVIEW_API_KEY }}
           responses-api-endpoint: ${{ steps.reviewer-config.outputs.endpoint }}
           codex-version: 0.166.0
           codex-home: ${{ runner.temp }}/reviewer-home
