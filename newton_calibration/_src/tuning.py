@@ -376,9 +376,9 @@ class Tuning:
             raise ValueError("calibrated and fixed parameter sets overlap")
         self.template.resolve()
         self._require_settings(self.evidence.validation_data)
-        self.template.freeze()
 
     def _record_setup(self, search_settings: Mapping[str, Any]) -> None:
+        self.template.freeze()
         package_root = Path(__file__).parent.parent
         package_sources = {
             p.relative_to(package_root).as_posix(): identity(p.read_text())
