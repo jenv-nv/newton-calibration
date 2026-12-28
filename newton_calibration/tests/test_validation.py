@@ -16,6 +16,7 @@ class TestValidation(TempPathTestCase):
         super().setUp()
         tuning = make_tuning("oscillator", self.tmp_path / "unused")
         self.template = tuning.template
+        self.train_data = tuning.evidence.train_data
         self.settings = {
             "evidence": Evidence(validation_data=tuning.evidence.validation_data),
             "template": tuning.template,
@@ -48,6 +49,15 @@ class TestValidation(TempPathTestCase):
         result = self.validate(self.baseline)
         self.assertEqual(result.acceptance, "rejected_validation")
         self.assertFalse(result.report["experiments"][0]["passed"])
+        self.assertTrue(all(c["passed"] for c in result.report["numerical_retest"]))
+
+    def test_rechecks_each_evaluation_against_its_own_result(self):
+        """Pass the recheck of two experiments that the uncalibrated asset fits differently."""
+        experiments = (self.train_data[1], *self.settings["evidence"].validation_data)
+        self.settings["evidence"] = Evidence(validation_data=experiments)
+        result = self.validate(self.baseline)
+        self.assertEqual(result.acceptance, "rejected_validation")
+        self.assertEqual(len(result.report["numerical_retest"]), 2 * len(self.template.refinements))
         self.assertTrue(all(c["passed"] for c in result.report["numerical_retest"]))
 
     def test_rejects_a_result_that_changes_under_refinement(self):
