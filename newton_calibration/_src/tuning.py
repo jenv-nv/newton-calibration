@@ -44,9 +44,9 @@ from .template import Template
 from .validator import Validator
 
 
-def _optimizer_config(optimizer: Optimizer) -> dict[str, Any]:
-    """Represent injected callables by qualified name in the run configuration hash."""
-    config = vars(optimizer).copy()
+def _member_config(member: Optimizer | Validator) -> dict[str, Any]:
+    """Represent injected callables by qualified name in the run configuration."""
+    config = vars(member).copy()
     for key, value in config.items():
         if callable(value):
             module = getattr(value, "__module__", type(value).__module__)
@@ -412,6 +412,10 @@ class Tuning:
                 },
                 "asset": self.asset.snapshot(),
                 "evaluator": self.evaluator.metric_spec,
+                "validator": {
+                    "type": f"{type(self.validator).__module__}.{type(self.validator).__qualname__}",
+                    "config": _member_config(self.validator),
+                },
                 "versions": versions,
                 "source_hashes": package_sources,
                 "decision": self.decision,
@@ -451,7 +455,7 @@ class Tuning:
             {
                 "parameters": self.parameters.snapshot(),
                 "optimizer": type(self.optimizer).__name__,
-                "optimizer_config": _optimizer_config(self.optimizer),
+                "optimizer_config": _member_config(self.optimizer),
                 "analysis": [
                     self.analysis_step,
                     self.rank_tolerance,
