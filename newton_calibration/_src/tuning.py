@@ -378,7 +378,7 @@ class Tuning:
         self._require_settings(self.evidence.validation_data)
         self.template.freeze()
 
-    def _record_setup(self, settings: Mapping[str, Any]) -> None:
+    def _record_setup(self, search_settings: Mapping[str, Any]) -> None:
         package_root = Path(__file__).parent.parent
         package_sources = {
             p.relative_to(package_root).as_posix(): identity(p.read_text())
@@ -397,7 +397,7 @@ class Tuning:
             "config": _member_config(self.validator),
         }
         self.state.run_id = identity(
-            {**self.state.identity, "decision": self.decision, "validator": validator, **settings}
+            {**self.state.identity, "decision": self.decision, "validator": validator, **search_settings}
         )
         self.state.template_snapshot = self.template.snapshot()
         versions = {
@@ -417,7 +417,7 @@ class Tuning:
                 "run_directory": str(self.run_directory),
                 "identity": self.state.identity,
                 "template": self.template.snapshot(),
-                "parameters": settings.get("parameters"),
+                "parameters": search_settings.get("parameters"),
                 "evidence": {
                     "train": self.evidence.train_data,
                     "validation": self.evidence.validation_data,
@@ -723,7 +723,7 @@ class Tuning:
         try:
             try:
                 self._start()
-                self._record_setup({})
+                self._record_setup(search_settings={})
                 acceptance = self._validate(self.asset)
             except Exception as error:
                 if not self._started:
