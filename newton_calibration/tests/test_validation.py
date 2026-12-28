@@ -123,6 +123,30 @@ class TestValidation(TempPathTestCase):
         self.assertIn("refinement must actually change", tuning.state.fatal_error)
         self.assertEqual(tuning.state.budget_usage, {})
 
+    def test_reports_unvalidated_when_a_simulation_reaches_the_deadline(self):
+        """Report ``unvalidated`` for a timeout in the validator's simulation and in the repeat."""
+        original = self.calibrated.create_environment
+        for timed_out in (1, 2):
+            created = []
+
+            def create_environment_with_timeout(template, values, settings, created=created, timed_out=timed_out):
+                environment = original(template, values, settings)
+                created.append(environment)
+                if len(created) == timed_out:
+
+                    def run(*args, **kwargs):
+                        raise TimeoutError("deadline")
+
+                    environment.run = run
+                return environment
+
+            self.calibrated.create_environment = create_environment_with_timeout
+            with self.subTest(timed_out=timed_out):
+                result = self.validate(self.calibrated)
+                self.assertEqual(result.acceptance, "unvalidated")
+                self.assertEqual(result.report["reason"], "time_budget_exhausted")
+                self.assertEqual(len(created), timed_out)
+
     def test_stops_as_unvalidated_when_the_budget_is_too_small(self):
         """Report ``unvalidated`` with the reason when ``Decision`` stops the work."""
         result = self.validate(self.calibrated, Decision(max_rollouts=1))

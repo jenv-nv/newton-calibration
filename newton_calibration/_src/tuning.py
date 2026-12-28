@@ -251,6 +251,9 @@ class Tuning:
 
         After the search space is frozen, the values go through the search coordinates, as
         the candidates of the search do. Otherwise the rollout receives them unchanged.
+
+        Raises:
+            WorkStopped: An episode reached the deadline, so the evaluation is incomplete.
         """
         if self._parameter_lock:
             # A candidate at a bound can reload just outside it; the reload tolerance limits the clamp.
@@ -259,18 +262,22 @@ class Tuning:
                 np.clip([asset.baseline_parameters[k] for k in self.parameters.names], bounds[:, 0], bounds[:, 1]),
                 "validation",
             )
-            return self.evaluate_batch(trials, experiments, purpose, asset=asset, template=template)
-        self._authorize(purpose, 1, experiments)
-        values = dict(asset.baseline_parameters)
-        return self._simulate(
-            [("validation-0", values)],
-            np.array([list(values.values())], dtype=np.float64),
-            np.empty((1, 0)),
-            experiments,
-            purpose,
-            asset=asset,
-            template=template or self.template,
-        )
+            result = self.evaluate_batch(trials, experiments, purpose, asset=asset, template=template)
+        else:
+            self._authorize(purpose, 1, experiments)
+            values = dict(asset.baseline_parameters)
+            result = self._simulate(
+                [("validation-0", values)],
+                np.array([list(values.values())], dtype=np.float64),
+                np.empty((1, 0)),
+                experiments,
+                purpose,
+                asset=asset,
+                template=template or self.template,
+            )
+        if any(e.status == "timeout" for e in result.episode_records):
+            raise WorkStopped("time_budget_exhausted")
+        return result
 
     def _simulate(
         self,
