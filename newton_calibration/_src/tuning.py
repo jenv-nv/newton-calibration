@@ -385,7 +385,13 @@ class Tuning:
             "evaluation": self.evaluator.evaluation_id,
             "code": identity(package_sources),
         }
-        self.state.run_id = identity({**self.state.identity, "decision": self.decision, **settings})
+        validator = {
+            "type": f"{type(self.validator).__module__}.{type(self.validator).__qualname__}",
+            "config": _member_config(self.validator),
+        }
+        self.state.run_id = identity(
+            {**self.state.identity, "decision": self.decision, "validator": validator, **settings}
+        )
         self.state.template_snapshot = self.template.snapshot()
         versions = {
             "python": platform.python_version(),
@@ -412,10 +418,7 @@ class Tuning:
                 },
                 "asset": self.asset.snapshot(),
                 "evaluator": self.evaluator.metric_spec,
-                "validator": {
-                    "type": f"{type(self.validator).__module__}.{type(self.validator).__qualname__}",
-                    "config": _member_config(self.validator),
-                },
+                "validator": validator,
                 "versions": versions,
                 "source_hashes": package_sources,
                 "decision": self.decision,
