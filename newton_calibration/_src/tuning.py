@@ -621,9 +621,12 @@ class Tuning:
             search_features: Training features of the selected search candidate. With them,
                 the training experiments are retested first and the recheck compares their
                 repeated features with ``search_features``. Without them, the recheck
-                compares repeated features of the validation experiments with one nominal
-                evaluation. Defaults to ``None``.
+                repeats each evaluation that the validator requested on the validation
+                experiments and compares it with that evaluation. Defaults to ``None``.
         """
+        after_search = search_features is not None
+        # Evaluations to repeat in the numerical recheck, each with its nominal features.
+        references: list[tuple[Sequence[Experiment], np.ndarray]] = []
 
         def check(experiments: Sequence[Experiment], purpose: str) -> dict[str, Any]:
             def evaluate(candidate: Asset, subset: Sequence[Experiment]) -> BatchResult:
@@ -632,6 +635,8 @@ class Tuning:
                 result = self._evaluate_asset(asset, subset, purpose)
                 if purpose == "training_retest":
                     self._replayed_episodes.extend(result.episode_records)
+                elif not after_search:
+                    references.append((subset, result.features[0]))
                 return result
 
             return self.validator.validate(asset, experiments, evaluate)
@@ -639,30 +644,26 @@ class Tuning:
         self._require_refinements()
         changes = (None,) if self.template.qualification_mode == "repeatability" else self.template.refinements
         recheck_templates = [self._refined_template(change) for change in changes]
-        after_search = search_features is not None
-        recheck_data = self.evidence.train_data if after_search else self.evidence.validation_data
         try:
             if after_search:
-                training = check(recheck_data, "training_retest")
+                training = check(self.evidence.train_data, "training_retest")
                 self.state.analysis_reports["training_retest"] = training
                 if not training["passed"]:
                     return "rejected_training"
+                references.append((self.evidence.train_data, search_features))
             report = check(self.evidence.validation_data, "validation")
-            if after_search:
-                nominal = search_features
-            else:
-                nominal = self._evaluate_asset(asset, recheck_data, "validation").features[0]
             # Retest under the explicitly selected qualification policy.
             final_checks = []
             for recheck_template in recheck_templates:
-                finer = self._evaluate_asset(asset, recheck_data, "validation", template=recheck_template)
-                error = float(np.abs(finer.features[0] - nominal).max())
-                final_checks.append(
-                    {
-                        "passed": bool(finer.valid_mask.all()) and error <= self.template.precision_tolerance,
-                        "feature_difference_max": error,
-                    }
-                )
+                for experiments, nominal in references:
+                    finer = self._evaluate_asset(asset, experiments, "validation", template=recheck_template)
+                    error = float(np.abs(finer.features[0] - nominal).max())
+                    final_checks.append(
+                        {
+                            "passed": bool(finer.valid_mask.all()) and error <= self.template.precision_tolerance,
+                            "feature_difference_max": error,
+                        }
+                    )
             report["numerical_retest"] = final_checks
             report["qualification_mode"] = self.template.qualification_mode
             report["passed"] = report["passed"] and all(c["passed"] for c in final_checks)

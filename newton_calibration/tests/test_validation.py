@@ -55,7 +55,7 @@ class TestValidation(TempPathTestCase):
         original = self.calibrated.create_environment
         nominal = self.template.numeric_settings["dt"]
 
-        def create(template, values, settings):
+        def create_step_sensitive_environment(template, values, settings):
             environment = original(template, values, settings)
             if template.numeric_settings["dt"] != nominal:
                 run = environment.run
@@ -68,11 +68,40 @@ class TestValidation(TempPathTestCase):
                 environment.run = shifted
             return environment
 
-        self.calibrated.create_environment = create
+        self.calibrated.create_environment = create_step_sensitive_environment
         result = self.validate(self.calibrated)
         self.assertTrue(result.report["experiments"][0]["passed"])
         self.assertEqual(result.acceptance, "rejected_numerics")
         self.assertFalse(result.report["numerical_retest"][0]["passed"])
+
+    def test_rejects_a_result_that_the_repeat_does_not_reproduce(self):
+        """Compare the repeated simulation with the one that the validator judged."""
+        settings = self.template.snapshot()
+        settings["refinements"] = []
+        settings["qualification_mode"] = "repeatability"
+        self.settings["template"] = Template(**settings)
+        original = self.calibrated.create_environment
+        created = []
+
+        def create_unrepeatable_environment(template, values, experiment_settings):
+            environment = original(template, values, experiment_settings)
+            created.append(environment)
+            if len(created) > 1:
+                run = environment.run
+
+                def shifted(*args, **kwargs):
+                    trace = run(*args, **kwargs)
+                    trace.values += 1.0
+                    return trace
+
+                environment.run = shifted
+            return environment
+
+        self.calibrated.create_environment = create_unrepeatable_environment
+        result = self.validate(self.calibrated)
+        self.assertTrue(result.report["experiments"][0]["passed"])
+        self.assertEqual(result.acceptance, "rejected_numerics")
+        self.assertEqual(len(created), 2)
 
     def test_rejects_numerics_when_no_refinement_is_declared(self):
         """Report ``rejected_numerics`` with no report when the template declares no refinements."""
