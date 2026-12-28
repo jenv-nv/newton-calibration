@@ -657,7 +657,7 @@ class Tuning:
                 if purpose == "training_retest":
                     self._replayed_episodes.extend(result.episode_records)
                 elif not after_search:
-                    references.append((subset, result.features[0]))
+                    references.append((tuple(subset), result.features[0].copy()))
                 return result
 
             return self.validator.validate(asset, experiments, evaluate)
