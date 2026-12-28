@@ -350,7 +350,12 @@ class Tuning:
         rows = np.atleast_2d(np.asarray(values, dtype=np.float64))
         return TrialBatch(tuple(f"{prefix}-{i}" for i in range(len(rows))), self.parameters.encode(rows))
 
-    def _setup(self, settings: Mapping[str, Any]) -> None:
+    def _require_settings(self, experiments: Sequence[Experiment]) -> None:
+        for e in experiments:
+            if e.id not in self.template.experiment_settings:
+                raise ValueError(f"template missing experiment {e.id}")
+
+    def _start(self) -> None:
         if self._started:
             raise RuntimeError("each Tuning object runs once; construct another for a new run")
         self.workspace.mkdir(parents=True, exist_ok=True)
@@ -363,10 +368,10 @@ class Tuning:
         if set(self.asset.baseline_parameters) & set(self.template.fixed_parameters):
             raise ValueError("calibrated and fixed parameter sets overlap")
         self.template.resolve()
-        for e in self.evidence.train_data + self.evidence.validation_data:
-            if e.id not in self.template.experiment_settings:
-                raise ValueError(f"template missing experiment {e.id}")
+        self._require_settings(self.evidence.validation_data)
         self.template.freeze()
+
+    def _record_setup(self, settings: Mapping[str, Any]) -> None:
         package_root = Path(__file__).parent.parent
         package_sources = {
             p.relative_to(package_root).as_posix(): identity(p.read_text())
@@ -436,7 +441,13 @@ class Tuning:
     def prepare(self) -> None:
         if self.parameters is None or self.optimizer is None or self.play is None:
             raise ValueError("run() requires parameters, optimizer, and play")
-        self._setup(
+        self._start()
+        if not self.evidence.train_data:
+            raise ValueError("training observations required")
+        self._require_settings(self.evidence.train_data)
+        if dict(self.asset.baseline_parameters) != self.parameters.as_dict(self.parameters.baseline):
+            raise ValueError("asset baseline and Parameters baseline disagree")
+        self._record_setup(
             {
                 "parameters": self.parameters.snapshot(),
                 "optimizer": type(self.optimizer).__name__,
@@ -449,10 +460,6 @@ class Tuning:
                 ],
             }
         )
-        if not self.evidence.train_data:
-            raise ValueError("training observations required")
-        if dict(self.asset.baseline_parameters) != self.parameters.as_dict(self.parameters.baseline):
-            raise ValueError("asset baseline and Parameters baseline disagree")
         baseline = self._physical_trials(self.parameters.baseline, "baseline")
         self._baseline = self.evaluate_batch(baseline, self.evidence.train_data, "baseline")
         if not self._baseline.valid_mask.all():
@@ -689,8 +696,10 @@ class Tuning:
         The method simulates ``asset.baseline_parameters``, applies the validator to each
         validation experiment, and repeats the simulation under the qualification policy
         of the template. ``Decision`` budgets the work and the run directory records it.
-        The method does not use the training data, ``parameters``, ``optimizer``, or
-        ``play``, and it does not release the asset. Use a fresh instance for each call.
+        The method does not use ``parameters``, ``optimizer``, or ``play``, and it does not
+        release the asset. It does not simulate the training data: ``Evidence`` checks
+        them against the validation data, and the template needs no settings for them.
+        Use a fresh instance for each call.
         """
         if self._started:
             raise RuntimeError("Tuning objects cannot be run twice")
@@ -699,7 +708,8 @@ class Tuning:
         acceptance = "run_failed"
         try:
             try:
-                self._setup({})
+                self._start()
+                self._record_setup({})
                 acceptance = self._validate(self.asset)
             except Exception as error:
                 if not self._started:
