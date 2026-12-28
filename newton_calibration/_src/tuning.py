@@ -253,7 +253,8 @@ class Tuning:
         the candidates of the search do. Otherwise the rollout receives them unchanged.
 
         Raises:
-            WorkStopped: An episode reached the deadline, so the evaluation is incomplete.
+            WorkStopped: ``Decision`` refused the work, or an episode reached the deadline, so
+                the evaluation is incomplete.
         """
         if self._parameter_lock:
             # A candidate at a bound can reload just outside it; the reload tolerance limits the clamp.

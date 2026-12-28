@@ -120,9 +120,9 @@ class Evidence:
         """``Evidence.prepare()`` normalizes inputs, checks shapes, finiteness, IDs, and groups,
         then creates ``evidence_id``.
 
-        ``Tuning`` calls it during a complete run. For a standalone data check, construct
-        ``Evidence``, call ``prepare()``, and inspect ``train_data``, ``validation_data``,
-        and ``fingerprint()``.
+        ``Tuning`` calls it at the start of ``run()`` and ``validate()``. For a standalone data
+        check, construct ``Evidence``, call ``prepare()``, and inspect ``train_data``,
+        ``validation_data``, and ``fingerprint()``.
         """
         if not self.train_data and not self.validation_data:
             raise ValueError("observations required")

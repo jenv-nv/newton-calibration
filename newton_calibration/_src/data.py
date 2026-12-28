@@ -204,10 +204,10 @@ class ValidationResult:
     ``run_failed``."""
     report: dict[str, Any] | None
     """The validation report. A complete report has ``passed``, ``status``, ``experiments``,
-    ``numerical_retest``, and ``qualification_mode``. When ``Decision`` stops the work,
-    the report has only ``passed``, ``status`` with the value ``incomplete``, and
-    ``reason``. ``None`` when ``acceptance`` is ``run_failed``, or when it is
-    ``rejected_numerics`` because the template declares no refinements."""
+    ``numerical_retest``, and ``qualification_mode``. When ``Decision`` stops the work or
+    a simulation reaches the deadline, the report has only ``passed``, ``status`` with the
+    value ``incomplete``, and ``reason``. ``None`` when ``acceptance`` is ``run_failed``,
+    or when it is ``rejected_numerics`` because the template declares no refinements."""
     identity: dict[str, str]
     """Asset, template, evidence, evaluation, and code identities. Empty when the run
     failed before the identities were made."""
