@@ -298,6 +298,8 @@ Tests and repository conventions
   ``--start-directory scripts/tests``. Give each ``tests`` folder and each
   folder above it in ``examples/`` an ``__init__.py``; discovery does not
   enter a folder without one.
+- Name a test file that needs Newton ``test_*_newton.py``. The ``newton`` CI
+  job selects these files by name, and the ``cpu`` job accepts their skips.
 - Give every test function or method a triple-double-quoted docstring. Begin
   with a concise, imperative summary of the behavior being verified. Add a
   Google-style body after a blank line only when the test needs more context.
